@@ -2,9 +2,12 @@
 
 Sends you one message a day from the 20-day AI-tool practice plan: what to do
 (~45 min), what to read (~15 min), a tutorial-video search link, and the "AI
-PM insight" for the day. If a tool takes longer than expected, reply **"more
-time"** (or tap the button) and tomorrow continues the *same* tool instead of
-moving on — the bot always checks in with you rather than assuming.
+PM insight" for the day — plus a generated **companion PDF** covering the
+underlying theory (key vocabulary, the process/methodology, a worked example
+tied to that day's task, and an advanced project idea). If a tool takes
+longer than expected, reply **"more time"** (or tap the button) and tomorrow
+continues the *same* tool instead of moving on — the bot always checks in
+with you rather than assuming.
 
 Commands once it's running: `/start`, `/status`, `/send` (get today's message
 now), `/restart` (back to Day 1).
@@ -18,7 +21,16 @@ now), `/restart` (back to Day 1).
 3. BotFather replies with a **token** that looks like `123456789:AAExampleToken`. Copy it — this is your `TELEGRAM_BOT_TOKEN`.
 4. Open a chat with your new bot and send `/start` once you've deployed it (step 3 below) so it knows your chat ID.
 
-## 2. Deploy to Railway (free tier, runs 24/7)
+## 2. Create an Anthropic API key (for the daily companion PDF)
+
+This is separate from your normal Claude.ai login — it's a pay-as-you-go API key the bot uses to write each day's companion document itself.
+
+1. Go to [console.anthropic.com](https://console.anthropic.com) and sign up or log in.
+2. Add a small amount of credit (Settings → Billing) — a daily ~900-word document costs a small fraction of a cent, so even a few dollars covers the full 20-day plan many times over.
+3. Go to **API Keys** → **Create Key**, name it (e.g. `daily-ai-coach`), and copy the key (starts with `sk-ant-...`). This is your `ANTHROPIC_API_KEY`.
+4. If you skip this step, the bot still works — it just sends the text message without a companion PDF, and logs a warning.
+
+## 3. Deploy to Railway (free tier, runs 24/7)
 
 1. Go to [railway.app](https://railway.app) and sign up (GitHub login is fastest).
 2. Create a **New Project** → **Empty Project**.
@@ -34,6 +46,7 @@ now), `/restart` (back to Day 1).
    | Variable | Value |
    |---|---|
    | `TELEGRAM_BOT_TOKEN` | the token from BotFather |
+   | `ANTHROPIC_API_KEY` | your key from console.anthropic.com (starts `sk-ant-...`) |
    | `TIMEZONE` | your IANA timezone, e.g. `Asia/Kolkata` |
    | `SEND_HOUR` | hour of day to send, 24h format, e.g. `8` |
    | `SEND_MINUTE` | e.g. `0` |
@@ -45,13 +58,14 @@ now), `/restart` (back to Day 1).
 
 From then on, it messages you automatically at the time you set, every day, whether or not your computer is on.
 
-## 3. Running it locally instead (optional / for testing)
+## 4. Running it locally instead (optional / for testing)
 
 ```bash
 cd daily-ai-coach-bot
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 export TELEGRAM_BOT_TOKEN="your-token"
+export ANTHROPIC_API_KEY="your-anthropic-key"
 export TIMEZONE="Asia/Kolkata"
 export SEND_HOUR=8
 export SEND_MINUTE=0
@@ -77,3 +91,4 @@ push to your connected repo).
 
 - **Video links** are YouTube *search* links (`youtube.com/results?search_query=...`), not a single hand-picked video — tutorial quality and availability shift too often to hardcode a specific URL reliably. Pick whichever top result looks best that day.
 - **Newsletter reading** only appears on days 5, 10, 15, 20 ("Insight Fridays"), matching what you asked for — daily reading is tool-specific docs/articles, not a newsletter.
+- **Companion PDF** is generated fresh each day by calling the Claude API (model set by `DOC_MODEL`, default `claude-sonnet-5`) with a fixed system prompt (see `DOC_SYSTEM_PROMPT` in `main.py`) asking for vocabulary, process, a worked example, and an advanced project — all tied to that day's specific tool. If `ANTHROPIC_API_KEY` is missing or a generation fails, the bot logs it and still sends the regular text message; it never lets a PDF failure block your daily practice message.
